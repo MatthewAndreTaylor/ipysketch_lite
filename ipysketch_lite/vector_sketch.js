@@ -17,8 +17,6 @@ export default {
     let painter;
     const width = model.width;
     const height = model.height;
-    const sampleInterval = 20;
-    let lastTime = Date.now();
 
     const undoStack = [];
     let redoStack = [];
@@ -85,7 +83,6 @@ export default {
     const instance = new p5((p) => {
       painter = p;
       p.setup = () => {
-        p.pixelDensity(1);
         const cnv = p.createCanvas(width, height);
         canvas = cnv.elt;
         cnv.parent(canvasContainer);
@@ -138,19 +135,16 @@ export default {
       };
 
       p.mouseDragged = () => {
-        const ms = Date.now();
-        if (ms - lastTime < sampleInterval) {
-          return;
-        }
-        lastTime = ms;
-        if (currentLine) {
-          const prev = currentLine.points.at(-1);
-          const curr = p.createVector(p.mouseX, p.mouseY);
-          if (p5.Vector.dist(prev, curr) > 2) {
-            currentLine.points.push(curr);
-            p.draw();
+        requestAnimationFrame(() => {
+          if (currentLine) {
+            const prev = currentLine.points.at(-1);
+            const curr = p.createVector(p.mouseX, p.mouseY);
+            if (p5.Vector.dist(prev, curr) > model.sample_distance) {
+              currentLine.points.push(curr);
+              p.draw();
+            }
           }
-        }
+        });
       };
 
       p.mouseReleased = () => {

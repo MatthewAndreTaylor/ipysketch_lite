@@ -19,6 +19,7 @@ def _use_class_signature(app, what, name, obj, options, signature, return_annota
 def setup(app):
     app.connect("autodoc-process-signature", _use_class_signature)
 
+
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", ".pyc"]
 
 html_theme = "sphinx_book_theme"
@@ -28,6 +29,7 @@ html_logo = "_static/icon.ico"
 html_static_path = [
     "_static",
     "../ipysketch_lite/vector_sketch.js",
+    "../ipysketch_lite/sketch.js",
     "../ipysketch_lite/sketch.css",
 ]
 templates_path = ["_templates"]

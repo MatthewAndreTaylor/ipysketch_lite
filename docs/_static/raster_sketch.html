@@ -1,0 +1,14 @@
+<link rel="stylesheet" href="_static/sketch.css" />
+<div id="raster"></div>
+<script type="module">
+  import sketch from './_static/sketch.js';
+  const model = {
+    width: 400,
+    height: 300,
+    sample_distance: 2.0,
+    set(key, value) { this[key] = value; },
+    get(key) { return this[key]; },
+    save_changes() {},
+  };
+  sketch.render({ model, el: document.getElementById("raster") });
+</script>

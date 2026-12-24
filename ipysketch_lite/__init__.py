@@ -33,10 +33,13 @@ class BaseSketchWidget(anywidget.AnyWidget, metaclass=_SketchWidgetMeta):
     _script_metadata: dict
     _sketch_data = traitlets.Unicode().tag(sync=True)
 
-    def __init__(self, width: int = 400, height: int = 300):
+    def __init__(
+        self, width: int = 400, height: int = 300, sample_distance: float = 2.0
+    ):
         self._script_metadata = {
             "model.width": width,
             "model.height": height,
+            "model.sample_distance": sample_distance,
         }
 
         self._esm = _replace_all(self.get_template(), self._script_metadata)
@@ -71,38 +74,14 @@ class BaseSketchWidget(anywidget.AnyWidget, metaclass=_SketchWidgetMeta):
         return Image.open(bytesio)
 
 
-class RasterSketch(BaseSketchWidget):
-    """Canvas-based sketch widget storing raster image data."""
-
-    def get_template(self) -> str:
-        return template_js_path.read_text()
-
-
-class AnnotationSketch(BaseSketchWidget):
-    """
-    AnnotationSketch class to create a sketch instance with a base image
-    This includes a template that allows for basic drawing utilities
-    The base image is drawn on the canvas and can be annotated
-    """
-
-    data_url = traitlets.Unicode().tag(sync=True)
-
-    def __init__(self, base_image: Image.Image):
-        buffer = io.BytesIO()
-        base_image.save(buffer, format="PNG")
-        image_data = base64.b64encode(buffer.getvalue()).decode("utf-8")
-        self.data_url = f"data:image/png;base64,{image_data}"
-        super().__init__(base_image.width, base_image.height)
-
-    def get_template(self) -> str:
-        return template_js_path.read_text()
-
-
 class Sketch(BaseSketchWidget):
     """
     Default sketch widget with vector strokes, bucket fill, and adjustable line width.
     This includes a template that allows for basic vector drawing utilities
     Sketch image data is stored as a base64 encoded string, and SVG data is also available
+
+    .. raw:: html
+        :file: ../docs/_static/vector_sketch.html
     """
 
     _svg_data = traitlets.Unicode().tag(sync=True)
@@ -119,3 +98,33 @@ class Sketch(BaseSketchWidget):
         Get the template JavaScript for the vector sketch widget
         """
         return template_vector_js_path.read_text()
+
+
+class RasterSketch(BaseSketchWidget):
+    """
+    Canvas-based sketch widget storing raster image data.
+
+    .. raw:: html
+        :file: ../docs/_static/raster_sketch.html
+    """
+
+    def get_template(self) -> str:
+        return template_js_path.read_text()
+
+
+class AnnotationSketch(RasterSketch):
+    """
+    AnnotationSketch class to create a sketch instance with a base image
+    This includes a template that allows for basic drawing utilities
+    The base image is drawn on the canvas and can be annotated.
+    Base image dimensions (width and height) are used to set the canvas size.
+    """
+
+    _data_url = traitlets.Unicode().tag(sync=True)
+
+    def __init__(self, base_image: Image.Image):
+        buffer = io.BytesIO()
+        base_image.save(buffer, format="PNG")
+        image_data = base64.b64encode(buffer.getvalue()).decode("utf-8")
+        self._data_url = f"data:image/png;base64,{image_data}"
+        super().__init__(base_image.width, base_image.height)

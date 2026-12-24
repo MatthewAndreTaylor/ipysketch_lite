@@ -22,3 +22,11 @@ jupyter lab --notebook-dir=.
 # Create sample lite test env
 jupyter lite build
 ```
+
+## Previewing the docs locally
+
+Build the HTML docs from the repository root:
+
+```powershell
+python -m sphinx -M html .\docs .\docs\build
+```
