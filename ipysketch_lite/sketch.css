@@ -17,7 +17,7 @@ canvas {
 .canvas-container .download-button {
   position: absolute;
   top: 0;
-  right: -22px;
+  right: -23px;
   z-index: 1;
   box-sizing: border-box;
   width: 24px;
