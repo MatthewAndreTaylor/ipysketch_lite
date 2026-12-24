@@ -27,11 +27,23 @@ function render({ model, el }) {
       <span>redo</span>
     </button>
   </div>
-  <canvas id="canvas"></canvas>`;
+  <div class="canvas-container">
+    <canvas id="canvas"></canvas>
+    <button class="download-button" type="button" title="Download PNG" aria-label="Download sketch as PNG">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/></svg>
+    </button>
+  </div>`;
 
   var canvas = sketch.querySelector("canvas");
   canvas.width = model.width;
   canvas.height = model.height;
+  
+  sketch.querySelector(".download-button").addEventListener("click", () => {
+    var download = document.createElement("a");
+    download.href = canvas.toDataURL("image/png");
+    download.download = "sketch.png";
+    download.click();
+  });
   var colorInput = sketch.querySelector("#color");
   colorInput.addEventListener("input", () => {
     ctx.strokeStyle = colorInput.value;
@@ -116,6 +128,8 @@ function render({ model, el }) {
   }
 
   canvas.addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+
     saveState();
 
     if (fillMode) {
@@ -126,6 +140,9 @@ function render({ model, el }) {
 
     mouse = { x: e.offsetX, y: e.offsetY };
     drawing = true;
+    ctx.beginPath();
+    ctx.arc(mouse.x, mouse.y, ctx.lineWidth / 2, 0, Math.PI * 2);
+    ctx.fill();
   });
 
   canvas.addEventListener("mousemove", (e) => {

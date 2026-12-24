@@ -4,6 +4,21 @@ function pathData(points) {
   return points.map((point, i) => `${i ? "L" : "M"} ${point.x} ${point.y}`).join(" ");
 }
 
+function smoothPathData(points) {
+  if (points.length < 3) return pathData(points);
+
+  const first = points[0];
+  const second = points[1];
+  let path = `M ${first.x} ${first.y} L ${(first.x + second.x) / 2} ${(first.y + second.y) / 2}`;
+  for (let i = 1; i < points.length - 1; i++) {
+    const control = points[i];
+    const next = points[i + 1];
+    path += ` Q ${control.x} ${control.y} ${(control.x + next.x) / 2} ${(control.y + next.y) / 2}`;
+  }
+  const last = points[points.length - 1];
+  return `${path} Q ${last.x} ${last.y} ${last.x} ${last.y}`;
+}
+
 export default {
   async render({ model, el }) {
     const { default: p5 } = await import("https://cdn.jsdelivr.net/npm/p5@1.9.0/+esm");
@@ -17,6 +32,7 @@ export default {
     let painter;
     const width = model.width;
     const height = model.height;
+    const fillHitContext = document.createElement("canvas").getContext("2d");
 
     const undoStack = [];
     let redoStack = [];
@@ -57,6 +73,16 @@ export default {
     const colorInput = sketch.querySelector("#color");
     const sizeInput = sketch.querySelector("#size");
     const fillButton = sketch.querySelector("#toggleFill");
+
+    function downloadSVG() {
+      const url = URL.createObjectURL(new Blob([toSVG()], { type: "image/svg+xml;charset=utf-8" }));
+      const download = document.createElement("a");
+      download.href = url;
+      download.download = "sketch.svg";
+      download.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
     fillButton.addEventListener("click", () => {
       fillMode = !fillMode;
       fillButton.classList.toggle("active", fillMode);
@@ -64,20 +90,26 @@ export default {
     });
     const canvasContainer = document.createElement("div");
     canvasContainer.id = "canvas";
+    canvasContainer.className = "canvas-container";
+    const downloadButton = document.createElement("button");
+    downloadButton.className = "download-button";
+    downloadButton.type = "button";
+    downloadButton.title = "Download SVG";
+    downloadButton.setAttribute("aria-label", "Download sketch as SVG");
+    downloadButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/></svg>';
+    canvasContainer.appendChild(downloadButton);
     sketch.appendChild(canvasContainer);
     el.appendChild(sketch);
 
     function drawSmoothLine(p, { points, color, size }) {
       p.strokeWeight(size);
       p.stroke(color);
-      if (points.length === 1) {
+      if (points.length <= 2) {
         p.point(points[0].x, points[0].y);
         return;
       }
       p.noFill();
-      p.beginShape();
-      for (let point of points) p.vertex(point.x, point.y);
-      p.endShape();
+      p.drawingContext.stroke(new Path2D(smoothPathData(points)));
     }
 
     const instance = new p5((p) => {
@@ -108,9 +140,11 @@ export default {
       };
 
       p.mousePressed = () => {
+        if (p.mouseButton !== p.LEFT) return;
+
         if (p.mouseX >= 0 && p.mouseX < width && p.mouseY >= 0 && p.mouseY < height) {
           if (fillMode) {
-            const containsClick = (path) => p.drawingContext.isPointInPath(
+            const containsClick = (path) => fillHitContext.isPointInPath(
               new Path2D(path), p.mouseX, p.mouseY, "evenodd"
             );
             const path = regions.find(containsClick);
@@ -173,7 +207,7 @@ export default {
     function toSVG() {
       const fillPaths = fills.map((fill) => `<path d="${fill.path}" fill="${fill.color}" fill-rule="evenodd" />`);
       const paths = lines.map((item) => {
-        const path = pathData(item.points);
+        const path = smoothPathData(item.points);
         return `<path d="${path}" stroke="${item.color}" stroke-width="${item.size}" stroke-linecap="round" stroke-linejoin="round" fill="none" />`;
       });
       return `<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg"><rect width="${width}" height="${height}" fill="white" />${fillPaths.join("")}${paths.join("")}</svg>`;
@@ -212,6 +246,8 @@ export default {
       saveState();
       restoreState({ lines: [], fills: [] });
     });
+
+    downloadButton.addEventListener("click", downloadSVG);
 
     return () => instance.remove();
   }

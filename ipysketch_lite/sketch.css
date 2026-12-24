@@ -9,11 +9,35 @@ canvas {
   border: 2px solid #000;
   touch-action: none;
 }
+.canvas-container {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+.canvas-container .download-button {
+  position: absolute;
+  top: 0;
+  right: -22px;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  padding: 2px;
+  border: 2px solid #000;
+  border-radius: 0 6px 6px 0;
+  color: #000;
+}
+.canvas-container .download-button svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
 .toolbar {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-bottom: 10px;
+  margin-bottom: 18px;
   align-items: center;
 }
 button {
