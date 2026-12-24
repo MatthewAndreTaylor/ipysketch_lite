@@ -28,5 +28,5 @@ jupyter lite build
 Build the HTML docs from the repository root:
 
 ```powershell
-python -m sphinx -M html .\docs .\docs\build
+uv run docs/makedocs.py
 ```

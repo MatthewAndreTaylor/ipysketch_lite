@@ -63,6 +63,8 @@ function render({ model, el }) {
   ctx.lineJoin = "round";
   var drawing = false;
   var mouse = { x: 0, y: 0 };
+  var pendingMouse = null;
+  var sampleFrame = null;
   var fillMode = false;
   var undoStack = [];
   var redoStack = [];
@@ -139,6 +141,7 @@ function render({ model, el }) {
     }
 
     mouse = { x: e.offsetX, y: e.offsetY };
+    pendingMouse = null;
     drawing = true;
     ctx.beginPath();
     ctx.arc(mouse.x, mouse.y, ctx.lineWidth / 2, 0, Math.PI * 2);
@@ -148,18 +151,29 @@ function render({ model, el }) {
   canvas.addEventListener("mousemove", (e) => {
     if (!drawing) return;
 
-    var dx = e.offsetX - mouse.x;
-    var dy = e.offsetY - mouse.y;
-    if (Math.hypot(dx, dy) >= model.sample_distance) {
-      drawLine(mouse.x, mouse.y, e.offsetX, e.offsetY);
-      mouse = { x: e.offsetX, y: e.offsetY };
-    }
+    pendingMouse = { x: e.offsetX, y: e.offsetY };
+    if (sampleFrame !== null) return;
+
+    sampleFrame = requestAnimationFrame(() => {
+      sampleFrame = null;
+      if (!drawing || !pendingMouse) return;
+
+      const nextMouse = pendingMouse;
+      pendingMouse = null;
+      var dx = nextMouse.x - mouse.x;
+      var dy = nextMouse.y - mouse.y;
+      if (Math.hypot(dx, dy) >= model.sample_distance) {
+        drawLine(mouse.x, mouse.y, nextMouse.x, nextMouse.y);
+        mouse = nextMouse;
+      }
+    });
   });
 
   canvas.addEventListener("mouseup", (e) => {
     if (drawing) {
       drawLine(mouse.x, mouse.y, e.offsetX, e.offsetY);
       drawing = false;
+      pendingMouse = null;
       canvasUpload();
     }
   });
